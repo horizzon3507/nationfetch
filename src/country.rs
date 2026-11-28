@@ -196,14 +196,15 @@ impl Country {
         if self.borders.is_empty() {
             return "none".into();
         }
+        // Resolve codes against a cca3 -> name map instead of
+        // rescanning the whole country list for every border.
+        let names: std::collections::HashMap<&str, &str> = all
+            .iter()
+            .map(|c| (c.cca3.as_str(), c.name.common.as_str()))
+            .collect();
         self.borders
             .iter()
-            .map(|code| {
-                all.iter()
-                    .find(|c| &c.cca3 == code)
-                    .map(|c| c.name.common.clone())
-                    .unwrap_or_else(|| code.clone())
-            })
+            .map(|code| names.get(code.as_str()).copied().unwrap_or(code.as_str()))
             .collect::<Vec<_>>()
             .join(" | ")
     }
