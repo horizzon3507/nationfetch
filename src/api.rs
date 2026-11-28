@@ -31,7 +31,15 @@ pub fn fetch_bytes(agent: &ureq::Agent, url: &str) -> Result<Vec<u8>> {
         .get(url)
         .call()
         .with_context(|| format!("failed to fetch {url}"))?;
-    let mut bytes = Vec::new();
+    // Size the buffer from Content-Length when the server sends it,
+    // so a known-size body lands in a single allocation.
+    let mut bytes = response
+        .headers()
+        .get("content-length")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse::<usize>().ok())
+        .map(Vec::with_capacity)
+        .unwrap_or_default();
     response
         .body_mut()
         .as_reader()
