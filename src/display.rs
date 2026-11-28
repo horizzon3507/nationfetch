@@ -97,3 +97,27 @@ fn utf8_char_len(first: u8) -> usize {
         _ => 4,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn visible_len_counts_plain_characters() {
+        assert_eq!(visible_len(""), 0);
+        assert_eq!(visible_len("hello"), 5);
+        assert_eq!(visible_len("coração"), 7);
+    }
+
+    #[test]
+    fn visible_len_skips_ansi_runs() {
+        assert_eq!(visible_len("\x1b[1mhi\x1b[0m"), 2);
+        assert_eq!(visible_len("\x1b[38;2;1;2;3mx"), 1);
+        assert_eq!(visible_len("\x1b[0m\x1b[0m"), 0);
+    }
+
+    #[test]
+    fn visible_len_tolerates_an_unterminated_escape() {
+        assert_eq!(visible_len("ab\x1b[38;2"), 2);
+    }
+}
