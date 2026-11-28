@@ -47,8 +47,7 @@ pub fn fetch_bytes(agent: &ureq::Agent, url: &str) -> Result<Vec<u8>> {
         .unwrap_or_default();
     // Read one byte past the cap to detect oversize bodies.
     let mut body = response.body_mut().as_reader().take(MAX_BODY_BYTES + 1);
-    body
-        .read_to_end(&mut bytes)
+    body.read_to_end(&mut bytes)
         .with_context(|| format!("failed to read response from {url}"))?;
     if bytes.len() as u64 > MAX_BODY_BYTES {
         anyhow::bail!("response from {url} exceeded the 64 MiB limit");

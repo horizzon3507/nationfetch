@@ -94,6 +94,9 @@ mod tests {
         img.put_pixel(0, 0, image::Rgba([255, 255, 255, 0]));
         let art = art_for(img, 1, 1);
         let line = art.lines().next().unwrap();
-        assert!(line.contains("m "), "transparent white should be dark: {line:?}");
+        assert!(
+            line.contains("m "),
+            "transparent white should be dark: {line:?}"
+        );
     }
 }

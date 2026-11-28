@@ -42,10 +42,8 @@ pub fn save_dataset(raw: &[u8], dir: &Path) -> Result<()> {
     fs::create_dir_all(dir).with_context(|| format!("could not create {}", dir.display()))?;
     let path = dir.join(COUNTRIES_FILE);
     let tmp = dir.join(".countries.json.tmp");
-    fs::write(&tmp, raw)
-        .with_context(|| format!("could not write {}", tmp.display()))?;
-    fs::rename(&tmp, &path)
-        .with_context(|| format!("could not replace {}", path.display()))?;
+    fs::write(&tmp, raw).with_context(|| format!("could not write {}", tmp.display()))?;
+    fs::rename(&tmp, &path).with_context(|| format!("could not replace {}", path.display()))?;
     Ok(())
 }
 
@@ -153,7 +151,8 @@ mod tests {
 
     fn scratch() -> PathBuf {
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("nationfetch-test-{}-{id}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("nationfetch-test-{}-{id}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         dir
     }
