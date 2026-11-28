@@ -1,5 +1,7 @@
 # nationfetch
 
+[![CI](https://github.com/horizzon3507/nationfetch/actions/workflows/ci.yml/badge.svg)](https://github.com/horizzon3507/nationfetch/actions/workflows/ci.yml)
+
 Fetch country information in your terminal, in Rust. Flag rendered as colored ASCII art, neofetch-style, next to the data — inspired by [pridont/countryfetch](https://github.com/pridont/countryfetch) (Go).
 
 ```
@@ -102,7 +104,8 @@ Missing data shows `unknown` instead of failing.
   ANSI art. Falls back to the `cca2` CDN URL when the dataset link is dead.
 - Cache: `~/.cache/nationfetch` on Linux (platform cache dir elsewhere).
   `countries.json` holds the upstream JSON verbatim; `flags/` holds the art.
-  An old `countryfetch` cache migrates automatically.
+  An old `countryfetch` cache migrates automatically. Set
+  `NATIONFETCH_CACHE_DIR` to use a different location.
 
 ## Roadmap
 
@@ -111,6 +114,6 @@ Missing data shows `unknown` instead of failing.
 
 ## More
 
-- [CHANGELOG.md](CHANGELOG.md): versions in Hory style, `v0.3.1-stable` current.
+- [CHANGELOG.md](CHANGELOG.md): versions in Hory style, `v0.4.0-stable` current.
 - [CONTRIBUTING.md](CONTRIBUTING.md): commit style, layout map, how to add flags and fields.
 - [LICENSE](LICENSE): Apache-2.0.
