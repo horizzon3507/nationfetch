@@ -62,19 +62,38 @@ fn title_text_len(common: &str, flag: &str) -> usize {
 }
 
 /// Length of a string ignoring ANSI escape sequences (`ESC[…m`).
+///
+/// Scans raw bytes instead of decoding every char: escape runs are
+/// skipped with cheap byte compares and visible text steps over whole
+/// UTF-8 characters via their leading byte.
 pub fn visible_len(s: &str) -> usize {
+    let bytes = s.as_bytes();
     let mut len = 0;
-    let mut chars = s.chars();
-    while let Some(c) = chars.next() {
-        if c == '\u{1b}' {
-            for next in chars.by_ref() {
-                if next == 'm' {
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == 0x1b {
+            i += 1;
+            while i < bytes.len() {
+                let done = bytes[i] == b'm';
+                i += 1;
+                if done {
                     break;
                 }
             }
         } else {
             len += 1;
+            i += utf8_char_len(bytes[i]);
         }
     }
     len
+}
+
+/// Length of the UTF-8 character starting with `first`.
+fn utf8_char_len(first: u8) -> usize {
+    match first {
+        0x00..=0x7f => 1,
+        0xc0..=0xdf => 2,
+        0xe0..=0xef => 3,
+        _ => 4,
+    }
 }
