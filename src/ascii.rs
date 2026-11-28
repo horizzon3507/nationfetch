@@ -57,3 +57,43 @@ fn image_to_ascii(img: &DynamicImage, size: &FlagSize) -> String {
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use image::RgbaImage;
+
+    fn art_for(img: RgbaImage, width: u16, height: u16) -> String {
+        image_to_ascii(&DynamicImage::ImageRgba8(img), &FlagSize { width, height })
+    }
+
+    #[test]
+    fn dark_and_bright_pixels_hit_the_ramp_ends() {
+        let mut img = RgbaImage::new(2, 1);
+        img.put_pixel(0, 0, image::Rgba([0, 0, 0, 255]));
+        img.put_pixel(1, 0, image::Rgba([255, 255, 255, 255]));
+        let art = art_for(img, 2, 1);
+        let line = art.lines().next().unwrap();
+        assert!(line.starts_with("\x1b[38;2;0;0;0m "), "got: {line:?}");
+        assert!(line.contains("\x1b[38;2;255;255;255m@"), "got: {line:?}");
+        assert!(line.ends_with("\x1b[0m"), "got: {line:?}");
+    }
+
+    #[test]
+    fn a_same_color_run_emits_one_escape() {
+        let mut img = RgbaImage::new(2, 1);
+        img.put_pixel(0, 0, image::Rgba([10, 20, 30, 255]));
+        img.put_pixel(1, 0, image::Rgba([10, 20, 30, 255]));
+        let art = art_for(img, 2, 1);
+        assert_eq!(art.matches("\x1b[38;2;10;20;30m").count(), 1);
+    }
+
+    #[test]
+    fn a_transparent_pixel_maps_to_the_dark_end() {
+        let mut img = RgbaImage::new(1, 1);
+        img.put_pixel(0, 0, image::Rgba([255, 255, 255, 0]));
+        let art = art_for(img, 1, 1);
+        let line = art.lines().next().unwrap();
+        assert!(line.contains("m "), "transparent white should be dark: {line:?}");
+    }
+}
