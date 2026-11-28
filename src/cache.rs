@@ -28,10 +28,18 @@ pub fn dir() -> Result<PathBuf> {
 }
 
 /// Persist the raw upstream dataset verbatim.
+///
+/// Writes a temp file and renames it over the target, so an
+/// interrupted sync never leaves a truncated dataset behind.
 pub fn save_dataset(raw: &[u8], dir: &Path) -> Result<()> {
     fs::create_dir_all(dir).with_context(|| format!("could not create {}", dir.display()))?;
-    fs::write(dir.join(COUNTRIES_FILE), raw)
-        .with_context(|| format!("could not write {}", dir.join(COUNTRIES_FILE).display()))
+    let path = dir.join(COUNTRIES_FILE);
+    let tmp = dir.join(".countries.json.tmp");
+    fs::write(&tmp, raw)
+        .with_context(|| format!("could not write {}", tmp.display()))?;
+    fs::rename(&tmp, &path)
+        .with_context(|| format!("could not replace {}", path.display()))?;
+    Ok(())
 }
 
 /// Load and parse the cached dataset; tells the user to `--sync` when
