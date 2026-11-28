@@ -143,3 +143,60 @@ pub fn read_flag(country: &Country, dir: &Path) -> Result<String> {
         }
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+
+    fn scratch() -> PathBuf {
+        let id = NEXT.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("nationfetch-test-{}-{id}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn save_dataset_replaces_the_previous_file_without_temp_leftovers() {
+        let dir = scratch();
+        save_dataset(br#"[{"a":1}]"#, &dir).unwrap();
+        save_dataset(br#"[{"a":2}]"#, &dir).unwrap();
+        let raw = fs::read_to_string(dir.join(COUNTRIES_FILE)).unwrap();
+        assert_eq!(raw, r#"[{"a":2}]"#);
+        assert!(!dir.join(".countries.json.tmp").exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn read_countries_points_to_sync_when_the_cache_is_missing() {
+        let dir = scratch();
+        let err = read_countries(&dir).unwrap_err().to_string();
+        assert!(err.contains("--sync"), "got: {err}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn read_countries_rejects_a_corrupt_dataset() {
+        let dir = scratch();
+        save_dataset(b"not json", &dir).unwrap();
+        assert!(read_countries(&dir).is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn dir_honors_the_env_override() {
+        let custom = scratch();
+        // Only this test touches NATIONFETCH_CACHE_DIR, so the shared
+        // process environment is not racy here.
+        unsafe {
+            std::env::set_var("NATIONFETCH_CACHE_DIR", &custom);
+        }
+        assert_eq!(dir().unwrap(), custom.clone());
+        unsafe {
+            std::env::remove_var("NATIONFETCH_CACHE_DIR");
+        }
+        let _ = fs::remove_dir_all(&custom);
+    }
+}
