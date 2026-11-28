@@ -13,6 +13,13 @@ use colored::Colorize;
 use country::Country;
 
 fn main() {
+    // Behave like a normal CLI when the reader goes away
+    // (`nationfetch brazil | head -3`): die by SIGPIPE instead of
+    // panicking on the failed write.
+    #[cfg(unix)]
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
     if let Err(err) = run() {
         eprintln!("{}", err.to_string().red());
         std::process::exit(2);

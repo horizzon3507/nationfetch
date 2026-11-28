@@ -577,6 +577,7 @@ dependencies = [
  "dirs",
  "fastrand",
  "image",
+ "libc",
  "serde",
  "serde_json",
  "ureq",
