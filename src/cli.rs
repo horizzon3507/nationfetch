@@ -67,6 +67,6 @@ pub struct Cli {
     pub field: Option<String>,
 
     /// Print the resolved country's raw JSON
-    #[arg(long)]
+    #[arg(long, conflicts_with = "field")]
     pub json: bool,
 }
