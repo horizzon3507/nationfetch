@@ -15,9 +15,16 @@ pub const COUNTRIES_FILE: &str = "countries.json";
 
 /// `<cache>/nationfetch` — e.g. `~/.cache/nationfetch`.
 ///
-/// Migrates the old `countryfetch` cache directory on first run so a
-/// previous `--sync` isn't wasted.
+/// `NATIONFETCH_CACHE_DIR` overrides the location entirely, which
+/// scripts and tests can use to isolate a cache. Migrates the old
+/// `countryfetch` cache directory on first run so a previous
+/// `--sync` isn't wasted.
 pub fn dir() -> Result<PathBuf> {
+    if let Some(custom) = std::env::var_os("NATIONFETCH_CACHE_DIR") {
+        if !custom.is_empty() {
+            return Ok(PathBuf::from(custom));
+        }
+    }
     let base = dirs::cache_dir().context("could not determine the user cache directory")?;
     let new = base.join("nationfetch");
     let old = base.join("countryfetch");
