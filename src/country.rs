@@ -320,3 +320,118 @@ pub fn find_by_capital<'a>(countries: &'a [Country], exp: &str) -> Result<&'a Co
 pub fn random(countries: &[Country]) -> Result<&Country> {
     fastrand::choice(countries).context("the country list is empty")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn country(common: &str, cca3: &str, capitals: &[&str]) -> Country {
+        Country {
+            name: CountryName {
+                common: common.into(),
+                official: format!("The {common}"),
+            },
+            cca2: cca3[..2].into(),
+            cca3: cca3.into(),
+            currencies: BTreeMap::new(),
+            capital: capitals.iter().map(|c| c.to_string()).collect(),
+            flag: "x".into(),
+            population: 1000,
+            languages: BTreeMap::new(),
+            region: "Region".into(),
+            subregion: String::new(),
+            timezones: vec!["UTC".into()],
+            latlng: vec![1.0, 2.0],
+            capital_info: CapitalInfo::default(),
+            tld: vec![],
+            area: 10.0,
+            borders: vec![],
+            independent: Some(true),
+            un_member: Some(true),
+            fifa: None,
+            idd: Idd::default(),
+            car: Car::default(),
+            maps: Maps::default(),
+            gini: BTreeMap::new(),
+            flags: FlagUrls {
+                png: "https://example.com/flag.png".into(),
+            },
+        }
+    }
+
+    fn set() -> Vec<Country> {
+        vec![
+            country("Brazil", "BRA", &["Brasilia"]),
+            country("Italy", "ITA", &["Rome"]),
+            country("Italyland", "ITL", &["Nowhere"]),
+        ]
+    }
+
+    #[test]
+    fn find_by_name_prefers_the_exact_match() {
+        let countries = set();
+        assert_eq!(find_by_name(&countries, "italy").unwrap().cca3, "ITA");
+        assert_eq!(find_by_name(&countries, "ITALY").unwrap().cca3, "ITA");
+    }
+
+    #[test]
+    fn find_by_name_falls_back_to_a_substring() {
+        let countries = set();
+        assert_eq!(find_by_name(&countries, "italyl").unwrap().cca3, "ITL");
+        assert!(find_by_name(&countries, "atlantis").is_err());
+    }
+
+    #[test]
+    fn find_by_capital_matches_any_capital() {
+        let countries = set();
+        assert_eq!(find_by_capital(&countries, "bras").unwrap().cca3, "BRA");
+        assert!(find_by_capital(&countries, "lisbon").is_err());
+    }
+
+    #[test]
+    fn calling_code_combines_root_and_a_single_suffix() {
+        let mut c = country("X", "XXX", &[]);
+        assert_eq!(c.calling_code(), None);
+        c.idd = Idd {
+            root: Some("+1".into()),
+            suffixes: vec!["207".into()],
+        };
+        assert_eq!(c.calling_code().as_deref(), Some("+1207"));
+        c.idd = Idd {
+            root: Some("+1".into()),
+            suffixes: vec!["207".into(), "208".into()],
+        };
+        assert_eq!(c.calling_code().as_deref(), Some("+1"));
+    }
+
+    #[test]
+    fn flag_urls_add_the_cca2_fallback() {
+        let c = country("Brazil", "BRA", &[]);
+        let urls = c.flag_urls();
+        assert_eq!(urls.len(), 2);
+        assert_eq!(urls[0], "https://example.com/flag.png");
+        assert_eq!(urls[1], "https://flagcdn.com/w320/br.png");
+    }
+
+    #[test]
+    fn field_value_reads_known_fields_and_rejects_unknown_ones() {
+        let countries = set();
+        let brazil = &countries[0];
+        assert_eq!(
+            brazil.field_value("name", &countries).unwrap().as_deref(),
+            Some("Brazil")
+        );
+        assert_eq!(brazil.field_value("fifa", &countries).unwrap(), None);
+        assert!(brazil.field_value("nope", &countries).is_err());
+    }
+
+    #[test]
+    fn borders_line_resolves_names_and_keeps_unknown_codes() {
+        let countries = set();
+        let mut italy = country("Italy", "ITA", &[]);
+        italy.borders = vec!["BRA".into(), "XXX".into()];
+        assert_eq!(italy.borders_line(&countries), "Brazil | XXX");
+        let island = country("Island", "ISL", &[]);
+        assert_eq!(island.borders_line(&countries), "none");
+    }
+}
