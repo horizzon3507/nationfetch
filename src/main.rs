@@ -31,8 +31,14 @@ fn run() -> Result<()> {
         sync(&args, &dir, &size)?;
     }
 
+    lookup(&args, &dir, &size)
+}
+
+/// Country lookup against the cache: `--list`, `--capital`, `--random`
+/// or a name, printed plain or side by side with the flag art.
+fn lookup(args: &cli::Cli, dir: &std::path::Path, size: &ascii::FlagSize) -> Result<()> {
     let lookup = args.name.is_some() || args.capital.is_some() || args.random || args.list;
-    let name_arg = args.name;
+    let name_arg = args.name.clone();
     if !lookup {
         if args.flag_only {
             anyhow::bail!("--flagonly requires a country name");
@@ -44,7 +50,7 @@ fn run() -> Result<()> {
         return Ok(());
     }
 
-    let countries = cache::read_countries(&dir)?;
+    let countries = cache::read_countries(dir)?;
 
     if args.list {
         for country in &countries {
@@ -75,9 +81,9 @@ fn run() -> Result<()> {
         let art = if args.flag || args.flag_only || args.flag_remote {
             if args.flag_remote {
                 let png = api::fetch_flag_png(&api::agent(), country)?;
-                ascii::png_to_ascii(&png, &size)?
+                ascii::png_to_ascii(&png, size)?
             } else {
-                cache::read_flag(country, &dir)?
+                cache::read_flag(country, dir)?
             }
         } else {
             String::new()
