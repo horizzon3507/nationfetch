@@ -46,3 +46,39 @@ pub fn or_missing(value: &str) -> String {
         value.into()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn thousands_separates_every_three_digits() {
+        assert_eq!(thousands(0), "0");
+        assert_eq!(thousands(12), "12");
+        assert_eq!(thousands(999), "999");
+        assert_eq!(thousands(1000), "1,000");
+        assert_eq!(thousands(1234567), "1,234,567");
+        assert_eq!(thousands(1_000_000_000), "1,000,000,000");
+    }
+
+    #[test]
+    fn latlng_formats_pairs_and_flags_missing() {
+        assert_eq!(latlng(&[]), MISSING);
+        assert_eq!(latlng(&[1.0]), MISSING);
+        assert_eq!(latlng(&[48.8566, 2.3522]), "48.86/2.35");
+        assert_eq!(latlng(&[48.8566, 2.3522, 0.0]), "48.86/2.35");
+    }
+
+    #[test]
+    fn join_or_missing_separates_or_falls_back() {
+        assert_eq!(join_or_missing(Vec::<&str>::new(), " | "), MISSING);
+        assert_eq!(join_or_missing(["a"], " | "), "a");
+        assert_eq!(join_or_missing(["a", "b", "c"], " | "), "a | b | c");
+    }
+
+    #[test]
+    fn or_missing_falls_back_on_empty() {
+        assert_eq!(or_missing(""), MISSING);
+        assert_eq!(or_missing("x"), "x");
+    }
+}
