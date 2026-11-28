@@ -114,10 +114,11 @@ impl Country {
     /// flagcdn, but some entries link elsewhere (e.g. Wikimedia thumbs
     /// that reject the requested size) — fall back to the cca2 CDN URL.
     pub fn flag_urls(&self) -> Vec<String> {
-        let mut urls = vec![self.flags.png.clone()];
+        let mut urls = Vec::with_capacity(2);
+        urls.push(self.flags.png.clone());
         if !self.cca2.is_empty() {
             let cdn = format!("https://flagcdn.com/w320/{}.png", self.cca2.to_lowercase());
-            if !urls.contains(&cdn) {
+            if cdn != self.flags.png {
                 urls.push(cdn);
             }
         }
