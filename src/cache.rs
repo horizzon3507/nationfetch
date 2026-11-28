@@ -51,7 +51,9 @@ pub fn save_dataset(raw: &[u8], dir: &Path) -> Result<()> {
 /// missing.
 pub fn read_countries(dir: &Path) -> Result<Vec<Country>> {
     let path = dir.join(COUNTRIES_FILE);
-    let raw = match fs::read_to_string(&path) {
+    // Read bytes and let serde_json validate UTF-8 during parsing,
+    // instead of paying for a separate read_to_string pass first.
+    let raw = match fs::read(&path) {
         Ok(raw) => raw,
         Err(e) if e.kind() == ErrorKind::NotFound => {
             anyhow::bail!(
@@ -61,7 +63,7 @@ pub fn read_countries(dir: &Path) -> Result<Vec<Country>> {
         }
         Err(e) => return Err(e).with_context(|| format!("could not read {}", path.display())),
     };
-    serde_json::from_str(&raw).with_context(|| format!("could not parse {}", path.display()))
+    serde_json::from_slice(&raw).with_context(|| format!("could not parse {}", path.display()))
 }
 
 fn flags_dir(dir: &Path) -> PathBuf {
