@@ -47,9 +47,6 @@ fn lookup(args: &cli::Cli, dir: &std::path::Path, size: &ascii::FlagSize) -> Res
     let lookup = args.name.is_some() || args.capital.is_some() || args.random || args.list;
     let name_arg = args.name.clone();
     if !lookup {
-        if args.flag_only {
-            anyhow::bail!("--flagonly requires a country name");
-        }
         if !args.sync {
             cli::Cli::command().print_help()?;
             println!();

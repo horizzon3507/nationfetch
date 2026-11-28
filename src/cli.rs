@@ -44,7 +44,7 @@ pub struct Cli {
     pub flag: bool,
 
     /// Print the flag only; must be used together with a country name
-    #[arg(long = "flagonly")]
+    #[arg(long = "flagonly", requires = "name")]
     pub flag_only: bool,
 
     /// Render the flag from the remote image URL instead of the cache
