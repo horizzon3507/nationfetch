@@ -39,6 +39,7 @@ Optimization and reliability pass: a binary nearly half the size, faster lookups
 - Lookups: single-pass country name matching and map-based border resolution.
 - Fetching: buffers pre-sized from Content-Length; response bodies capped at 64 MiB.
 - Cache: dataset writes are atomic (temp file + rename), and NATIONFETCH_CACHE_DIR overrides the cache location for scripts and tests.
+- Pipes: a closed stdout (`| head`) ends the process by SIGPIPE like any other CLI, no panic.
 - Internals: sync and lookup flows extracted from run(); thousands() stays inside the declared Rust 1.85 MSRV.
 - CI: GitHub Actions runs fmt, clippy with warnings denied, the test suite and a locked release build.
 - Tests: 21 unit tests across fmt, display, ascii, country and cache.
