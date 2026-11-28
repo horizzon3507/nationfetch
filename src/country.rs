@@ -285,17 +285,22 @@ impl Country {
 }
 
 /// Exact common-name match first, then substring match.
+///
+/// One pass: every name is lowercased at most once, remembering the
+/// first substring hit while looking for an exact one.
 pub fn find_by_name<'a>(countries: &'a [Country], exp: &str) -> Result<&'a Country> {
     let needle = exp.to_lowercase();
-    countries
-        .iter()
-        .find(|c| c.name.common.to_lowercase() == needle)
-        .or_else(|| {
-            countries
-                .iter()
-                .find(|c| c.name.common.to_lowercase().contains(&needle))
-        })
-        .with_context(|| format!("could not find a country matching '{exp}'"))
+    let mut substring = None;
+    for country in countries {
+        let name = country.name.common.to_lowercase();
+        if name == needle {
+            return Ok(country);
+        }
+        if substring.is_none() && name.contains(&needle) {
+            substring = Some(country);
+        }
+    }
+    substring.with_context(|| format!("could not find a country matching '{exp}'"))
 }
 
 /// Substring match against any of a country's capitals.
