@@ -30,6 +30,20 @@ We only call something **stable** when we mean it.
 </details>
 
 
+## v0.4.0-stable · 27/11/2026
+
+Optimization and reliability pass: a binary nearly half the size, faster lookups and flag rendering, an atomic cache, and the project's first CI workflow and test suite. This version was made for CLI with a stable release channel on 27/11/2026 (v0.4.0-stable).
+
+- Release profile: fat LTO, one codegen unit, stripped symbols and panic=abort — 4.9 MB down to 2.8 MB on x86_64 Linux.
+- Flag rendering: integer luma math and byte-wise width accounting in the side-by-side layout.
+- Lookups: single-pass country name matching and map-based border resolution.
+- Fetching: buffers pre-sized from Content-Length; response bodies capped at 64 MiB.
+- Cache: dataset writes are atomic (temp file + rename), and NATIONFETCH_CACHE_DIR overrides the cache location for scripts and tests.
+- Internals: sync and lookup flows extracted from run(); thousands() stays inside the declared Rust 1.85 MSRV.
+- CI: GitHub Actions runs fmt, clippy with warnings denied, the test suite and a locked release build.
+- Tests: 21 unit tests across fmt, display, ascii, country and cache.
+- Packaging: rust-version 1.85 and the repository link declared for crates.io.
+
 ## v0.3.1-stable · 17/11/2026
 
 Contributor guide and link pass — no behavior changes. This version was made for CLI with a stable release channel on 17/11/2026 (v0.3.1-stable).
