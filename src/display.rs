@@ -23,7 +23,10 @@ pub fn print(country: &Country, all: &[Country]) {
 /// vertically centered against it.
 pub fn print_side_by_side(art: &str, country: &Country, all: &[Country]) {
     let art_lines: Vec<&str> = art.lines().collect();
-    let art_width = art_lines.iter().map(|l| visible_len(l)).max().unwrap_or(0);
+    // Measure each art line once; the row loop below needs the same
+    // lengths again for padding.
+    let art_lens: Vec<usize> = art_lines.iter().map(|l| visible_len(l)).collect();
+    let art_width = art_lens.iter().copied().max().unwrap_or(0);
     let info = {
         let mut v = title_lines(country);
         v.extend(country.info_lines(all));
@@ -34,12 +37,12 @@ pub fn print_side_by_side(art: &str, country: &Country, all: &[Country]) {
     let offset = info.len().saturating_sub(art_lines.len()) / 2;
     let rows = (art_lines.len() + offset).max(info.len());
     for i in 0..rows {
-        let left = i
+        let (left, left_len) = i
             .checked_sub(offset)
-            .and_then(|j| art_lines.get(j))
-            .copied()
+            .and_then(|j| art_lines.get(j).zip(art_lens.get(j)))
+            .map(|(line, len)| (*line, *len))
             .unwrap_or_default();
-        let pad = art_width.saturating_sub(visible_len(left));
+        let pad = art_width.saturating_sub(left_len);
         let right = info.get(i).map(String::as_str).unwrap_or_default();
         if art_width == 0 {
             println!("{right}");
