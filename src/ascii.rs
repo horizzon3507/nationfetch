@@ -44,12 +44,13 @@ fn image_to_ascii(img: &DynamicImage, size: &FlagSize) -> String {
                 let _ = write!(out, "\x1b[38;2;{r};{g};{b}m");
                 prev = Some(rgb);
             }
-            // Rec. 601 luma, un-premultiplied over black.
-            let luma = (299.0 * r as f32 + 587.0 * g as f32 + 114.0 * b as f32) / (255.0 * 1000.0)
-                * p[3] as f32
-                / 255.0;
-            let idx = ((luma * (RAMP.len() - 1) as f32).round() as usize).min(RAMP.len() - 1);
-            out.push(RAMP[idx] as char);
+            // Rec. 601 luma over black, in integer math: three
+            // multiply-adds instead of per-pixel float ops.
+            let luma = 299 * r as u32 + 587 * g as u32 + 114 * b as u32;
+            let scaled = luma * p[3] as u32;
+            const DEN: u32 = 255_000 * 255;
+            let idx = ((scaled * (RAMP.len() as u32 - 1) + DEN / 2) / DEN) as usize;
+            out.push(RAMP[idx.min(RAMP.len() - 1)] as char);
         }
         out.push_str("\x1b[0m\n");
         prev = None;
