@@ -25,21 +25,10 @@ fn run() -> Result<()> {
         width: args.width,
         height: args.height,
     };
-    let agent = api::agent();
     let dir = cache::dir()?;
 
     if args.sync {
-        println!("Fetching countries data...");
-        let raw = api::fetch_dataset(&agent)?;
-        println!("Saving cache...");
-        cache::save_dataset(&raw, &dir)?;
-        println!("{}", "Cache saved.".green());
-
-        if args.flag {
-            println!("Generating ASCII art for each country flag. This may take a minute...");
-            cache::cache_flags(&cache::read_countries(&dir)?, &dir, &size)?;
-            println!("{}", "Done.".green());
-        }
+        sync(&args, &dir, &size)?;
     }
 
     let lookup = args.name.is_some() || args.capital.is_some() || args.random || args.list;
@@ -85,7 +74,7 @@ fn run() -> Result<()> {
 
         let art = if args.flag || args.flag_only || args.flag_remote {
             if args.flag_remote {
-                let png = api::fetch_flag_png(&agent, country)?;
+                let png = api::fetch_flag_png(&api::agent(), country)?;
                 ascii::png_to_ascii(&png, &size)?
             } else {
                 cache::read_flag(country, &dir)?
@@ -102,6 +91,24 @@ fn run() -> Result<()> {
         }
     }
 
+    Ok(())
+}
+
+/// `nationfetch --sync`: refresh the cached dataset, and the flag art
+/// when `--flag` is set.
+fn sync(args: &cli::Cli, dir: &std::path::Path, size: &ascii::FlagSize) -> Result<()> {
+    let agent = api::agent();
+    println!("Fetching countries data...");
+    let raw = api::fetch_dataset(&agent)?;
+    println!("Saving cache...");
+    cache::save_dataset(&raw, dir)?;
+    println!("{}", "Cache saved.".green());
+
+    if args.flag {
+        println!("Generating ASCII art for each country flag. This may take a minute...");
+        cache::cache_flags(&cache::read_countries(dir)?, dir, size)?;
+        println!("{}", "Done.".green());
+    }
     Ok(())
 }
 
